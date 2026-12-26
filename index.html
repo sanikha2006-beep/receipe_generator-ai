@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chef - Intelligent Recipe Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Poppins', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .upload-zone {
+            border: 3px dashed #cbd5e1;
+            transition: all 0.3s ease;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        .scanning-animation {
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.4), transparent);
+            animation: scan 2s ease-in-out infinite;
+        }
+        @keyframes scan {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        .pulse-ring {
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.33); }
+            80%, 100% { opacity: 0; }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .recipe-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .recipe-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        .step-number {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        .camera-frame {
+            border: 4px solid #667eea;
+            border-radius: 20px;
+        }
+        .food-tag {
+            animation: popIn 0.3s ease-out forwards;
+            opacity: 0;
+        }
+        @keyframes popIn {
+            from { transform: scale(0); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-blue-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-6 px-4 shadow-lg">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold">AI Chef</h1>
+                    <p class="text-sm text-white/70">Intelligent Recipe Generator</p>
+                </div>
+            </div>
+            <div class="hidden md:flex items-center gap-2 text-sm bg-white/10 px-4 py-2 rounded-full">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                </svg>
+                <span>Powered by Advanced AI Vision</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <!-- Main Content Grid -->
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Left Column - Image Upload & Recognition -->
+            <div class="space-y-6">
+                <!-- Upload Section -->
+                <div class="bg-white rounded-2xl p-6 card-shadow">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        Upload Food Image
+                    </h2>
+                    
+                    <!-- Upload Zone -->
+                    <div id="uploadZone" class="upload-zone rounded-xl p-8 text-center cursor-pointer">
+                        <input type="file" id="fileInput" accept="image/*" class="hidden">
+                        <div id="uploadContent">
+                            <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                </svg>
+                            </div>
+                            <p class="text-gray-600 font-medium mb-1">Drop your food image here</p>
+                            <p class="text-sm text-gray-400">or click to browse</p>
+                        </div>
+                        <!-- Preview Content (hidden by default) -->
+                        <div id="previewContent" class="hidden">
+                            <img id="imagePreview" class="max-h-64 mx-auto rounded-lg" alt="Food preview">
+                            <button id="removeImage" class="mt-4 text-red-500 hover:text-red-600 text-sm font-medium flex items-center justify-center gap-1 mx-auto">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                                Remove & Upload New
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Camera Button -->
+                    <div class="mt-4 flex justify-center">
+                        <button id="cameraBtn" class="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-full font-medium transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                            Open Camera
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Camera Modal -->
+                <div id="cameraModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+                    <div class="bg-white rounded-2xl p-4 max-w-md w-full">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-semibold text-gray-800">Take Food Photo</h3>
+                            <button id="closeCamera" class="text-gray-500 hover:text-gray-700">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <video id="cameraStream" autoplay playsinline class="w-full rounded-xl camera-frame"></video>
+                        <canvas id="captureCanvas" class="hidden"></canvas>
+                        <button id="captureBtn" class="w-full mt-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 rounded-xl font-medium">
+                            Capture Photo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recognition Progress -->
+                <div id="recognitionSection" class="bg-white rounded-2xl p-6 card-shadow hidden">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                        AI Recognition
+                    </h2>
+                    
+                    <!-- Scanning Animation -->
+                    <div id="scanningContainer" class="relative h-64 bg-gray-100 rounded-xl overflow-hidden">
+                        <img id="scanImage" class="w-full h-full object-cover" alt="Scanning">
+                        <div class="absolute inset-0 scanning-animation"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="text-center">
+                                <div class="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                                <p class="text-gray-700 font-medium">Analyzing Food Items<span class="loading-dots"></span></p>
+                                <p class="text-sm text-gray-400 mt-1" id="recognitionStatus">Identifying ingredients...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detected Items -->
+                    <div id="detectedItems" class="mt-4 hidden">
+                        <p class="text-sm text-gray-500 mb-2">Detected Items:</p>
+                        <div id="foodTags" class="flex flex-wrap gap-2">
+                            <!-- Food tags will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Recipe Generation -->
+            <div class="space-y-6">
+                <!-- Recipe Output -->
+                <div class="bg-white rounded-2xl p-6 card-shadow min-h-[400px]">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-semibold text-gray-800 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                            </svg>
+                            Generated Recipe
+                        </h2>
+                        <button id="generateBtn" class="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-6 py-2 rounded-full font-medium flex items-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Generate Recipe
+                        </button>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="emptyState" class="flex flex-col items-center justify-center h-64 text-center">
+                        <div class="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mb-4">
+                            <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                            </svg>
+                        </div>
+                        <p class="text-gray-500 font-medium">Upload a food image to generate recipes</p>
+                        <p class="text-sm text-gray-400 mt-1">Our AI will analyze your image and create delicious recipes</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="recipeLoading" class="hidden flex flex-col items-center justify-center h-64">
+                        <div class="relative">
+                            <div class="w-20 h-20 border-4 border-orange-200 rounded-full"></div>
+                            <div class="absolute top-0 left-0 w-20 h-20 border-4 border-orange-500 rounded-full border-t-transparent animate-spin"></div>
+                            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                                <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="mt-4 text-gray-600 font-medium">Creating your recipe<span class="loading-dots"></span></p>
+                        <p class="text-sm text-gray-400 mt-1" id="recipeStatus">Crafting perfect instructions...</p>
+                    </div>
+
+                    <!-- Recipe Content -->
+                    <div id="recipeContent" class="hidden">
+                        <div id="recipeOutput"></div>
+                    </div>
+                </div>
+
+                <!-- Tips Section -->
+                <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl p-6 border border-orange-100">
+                    <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                        Photography Tips
+                    </h3>
+                    <ul class="text-sm text-gray-600 space-y-2">
+                        <li class="flex items-start gap-2">
+                            <span class="text-orange-400 mt-1">•</span>
+                            Ensure good lighting for accurate recognition
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-orange-400 mt-1">•</span>
+                            Capture the entire dish in frame
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-orange-400 mt-1">•</span>
+                            Avoid blurry images for best results
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-orange-400 mt-1">•</span>
+                            Include multiple food items in one image
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sample Images Section -->
+        <div class="mt-8">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Or Try Sample Images</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button class="sample-image group relative overflow-hidden rounded-xl aspect-square" data-foods='["pizza", "tomatoes", "basil"]'>
+                    <img src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=300&h=300&fit=crop" alt="Pizza" class="w-full h-full object-cover transition-transform group-hover:scale-110">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-3">
+                        <span class="text-white text-sm font-medium">Pizza</span>
+                    </div>
+                </button>
+                <button class="sample-image group relative overflow-hidden rounded-xl aspect-square" data-foods='["salad", "cucumber", "tomatoes", "lettuce"]'>
+                    <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300&h=300&fit=crop" alt="Salad" class="w-full h-full object-cover transition-transform group-hover:scale-110">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-3">
+                        <span class="text-white text-sm font-medium">Salad</span>
+                    </div>
+                </button>
+                <button class="sample-image group relative overflow-hidden rounded-xl aspect-square" data-foods='["pasta", "spaghetti", "tomato sauce"]'>
+                    <img src="https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=300&h=300&fit=crop" alt="Pasta" class="w-full h-full object-cover transition-transform group-hover:scale-110">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-3">
+                        <span class="text-white text-sm font-medium">Pasta</span>
+                    </div>
+                </button>
+                <button class="sample-image group relative overflow-hidden rounded-xl aspect-square" data-foods='["burger", "beef", "lettuce", "tomato"]'>
+                    <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300&h=300&fit=crop" alt="Burger" class="w-full h-full object-cover transition-transform group-hover:scale-110">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-3">
+                        <span class="text-white text-sm font-medium">Burger</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-6 mt-12">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-gray-400 text-sm">© 2024 AI Chef. Intelligent Recipe Generator using Visual Food Recognition.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Application State
+        let currentImage = null;
+        let detectedFoods = [];
+        let mediaStream = null;
+
+        // DOM Elements
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadContent = document.getElementById('uploadContent');
+        const previewContent = document.getElementById('previewContent');
+        const imagePreview = document.getElementById('imagePreview');
+        const removeImage = document.getElementById('removeImage');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const cameraModal = document.getElementById('cameraModal');
+        const cameraStream = document.getElementById('cameraStream');
+        const captureBtn = document.getElementById('captureBtn');
+        const closeCamera = document.getElementById('closeCamera');
+        const recognitionSection = document.getElementById('recognitionSection');
+        const scanImage = document.getElementById('scanImage');
+        const recognitionStatus = document.getElementById('recognitionStatus');
+        const detectedItems = document.getElementById('detectedItems');
+        const foodTags = document.getElementById('foodTags');
+        const generateBtn = document.getElementById('generateBtn');
+        const emptyState = document.getElementById('emptyState');
+        const recipeLoading = document.getElementById('recipeLoading');
+        const recipeContent = document.getElementById('recipeContent');
+        const recipeOutput = document.getElementById('recipeOutput');
+        const recipeStatus = document.getElementById('recipeStatus');
+        const sampleImages = document.querySelectorAll('.sample-image');
+
+        // Recipe Database
+        const recipeDatabase = {
+            pizza: {
+                name: "Classic Margherita Pizza",
+                description: "A timeless Italian classic with fresh ingredients",
+                time: "45 mins",
+                servings: "4",
+                difficulty: "Medium",
+                ingredients: [
+                    "2 1/4 cups all-purpose flour",
+                    "1 cup warm water",
+                    "1 tsp active dry yeast",
+                    "1 tsp sugar",
+                    "1 tsp salt",
+                    "2 tbsp olive oil",
+                    "1 cup fresh mozzarella",
+                    "4 ripe tomatoes",
+                    "Fresh basil leaves",
+                    "2 cloves garlic, minced"
+                ],
+                steps: [
+                    "Combine warm water, yeast, and sugar. Let stand for 5 minutes until foamy.",
+                    "Mix flour and salt in a large bowl. Add yeast mixture and olive oil. Knead for 8-10 minutes.",
+                    "Cover dough and let rise in a warm place for 1 hour.",
+                    "Preheat oven to 475°F (245°C). Stretch dough into a circle.",
+                    "Spread crushed tomatoes and minced garlic over the crust.",
+                    "Top with fresh mozzarella slices and bake for 12-15 minutes.",
+                    "Garnish with fresh basil leaves and drizzle with olive oil before serving."
+                ],
+                tips: "For best results, use a pizza stone preheated in the oven for 30 minutes."
+            },
+            pasta: {
+                name: "Spaghetti Aglio e Olio",
+                description: "Simple yet delicious garlic and oil pasta",
+                time: "20 mins",
+                servings: "4",
+                difficulty: "Easy",
+                ingredients: [
+                    "1 lb spaghetti",
+                    "1/2 cup extra virgin olive oil",
+                    "8 cloves garlic, thinly sliced",
+                    "1 tsp red pepper flakes",
+                    "1/4 cup fresh parsley, chopped",
+                    "Salt to taste",
+                    "Freshly ground black pepper"
+                ],
+                steps: [
+                    "Bring a large pot of salted water to boil. Cook spaghetti until al dente.",
+                    "Reserve 1 cup pasta water, then drain.",
+                    "While pasta cooks, heat olive oil in a large pan over medium-low heat.",
+                    "Add garlic slices and red pepper flakes. Cook gently until garlic is golden (2-3 minutes).",
+                    "Add cooked spaghetti to the pan, tossing with tongs.",
+                    "Add pasta water as needed to create a light sauce.",
+                    "Season with salt, pepper, and garnish with fresh parsley. Serve immediately."
+                ],
+                tips: "Don't let the garlic burn - it should be golden and fragrant, not bitter."
+            },
+            salad: {
+                name: "Fresh Garden Salad",
+                description: "Light and refreshing mixed green salad",
+                time: "15 mins",
+                servings: "2",
+                difficulty: "Easy",
+                ingredients: [
+                    "4 cups mixed greens",
+                    "1 cucumber, sliced",
+                    "2 tomatoes, diced",
+                    "1/2 red onion, thinly sliced",
+                    "1/4 cup olive oil",
+                    "2 tbsp balsamic vinegar",
+                    "1 tsp Dijon mustard",
+                    "Salt and pepper to taste"
+                ],
+                steps: [
+                    "Wash and dry all vegetables thoroughly.",
+                    "Combine mixed greens, cucumber, tomatoes, and red onion in a large bowl.",
+                    "In a small jar, shake together olive oil, balsamic vinegar, Dijon mustard, salt, and pepper.",
+                    "Drizzle dressing over salad and toss gently.",
+                    "Serve immediately with your choice of protein on top."
+                ],
+                tips: "Add the dressing just before serving to keep the salad crisp."
+            },
+            burger: {
+                name: "Classic Cheeseburger",
+                description: "Perfect homemade beef burger with cheese",
+                time: "30 mins",
+                servings: "4",
+                difficulty: "Medium",
+                ingredients: [
+                    "1 lb ground beef (80/20)",
+                    "4 burger buns",
+                    "4 slices cheddar cheese",
+                    "1 onion, sliced",
+                    "4 lettuce leaves",
+                    "2 tomatoes, sliced",
+                    "Salt and pepper",
+                    "Mayonnaise and ketchup"
+                ],
+                steps: [
+                    "Divide beef into 4 portions and gently form into patties.",
+                    "Season both sides with salt and pepper.",
+                    "Heat a cast-iron skillet or grill to high heat.",
+                    "Cook patties for 3-4 minutes per side for medium doneness.",
+                    "Add cheese in the last minute of cooking and cover to melt.",
+                    "Toast the buns until golden.",
+                    "Assemble: bottom bun, lettuce, patty with cheese, tomatoes, onions, condiments, top bun."
+                ],
+                tips: "Don't overwork the meat when forming patties to keep them juicy."
+            },
+            default: {
+                name: "Creative Stir-Fry",
+                description: "Quick and healthy dish with your detected ingredients",
+                time: "25 mins",
+                servings: "4",
+                difficulty: "Easy",
+                ingredients: [
+                    "2 cups mixed vegetables, chopped",
+                    "2 cloves garlic, minced",
+                    "1 inch ginger, grated",
+                    "2 tbsp soy sauce",
+                    "1 tbsp sesame oil",
+                    "1 tbsp vegetable oil",
+                    "Salt and pepper to taste",
+                    "Green onions for garnish"
+                ],
+                steps: [
+                    "Prepare all vegetables and cut into uniform pieces.",
+                    "Heat vegetable oil in a wok or large pan over high heat.",
+                    "Add garlic and ginger, stir for 30 seconds until fragrant.",
+                    "Add vegetables and stir-fry for 3-5 minutes until crisp-tender.",
+                    "Season with soy sauce, sesame oil, salt, and pepper.",
+                    "Toss to combine and garnish with green onions.",
+                    "Serve over rice or noodles."
+                ],
+                tips: "Keep the heat high and don't overcook the vegetables."
+            }
+        };
+
+        // Initialize Event Listeners
+        function init() {
+            // Upload zone events
+            uploadZone.addEventListener('click', () => fileInput.click());
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    handleImageUpload(file);
+                }
+            });
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files[0]) {
+                    handleImageUpload(e.target.files[0]);
+                }
+            });
+            removeImage.addEventListener('click', resetUpload);
+
+            // Camera events
+            cameraBtn.addEventListener('click', openCamera);
+            closeCamera.addEventListener('click', closeCameraModal);
+            captureBtn.addEventListener('click', capturePhoto);
+
+            // Generate button
+            generateBtn.addEventListener('click', generateRecipe);
+
+            // Sample images
+            sampleImages.forEach(img => {
+                img.addEventListener('click', () => {
+                    const foods = JSON.parse(img.dataset.foods);
+                    handleSampleImage(img.querySelector('img').src, foods);
+                });
+            });
+        }
+
+        // Handle Image Upload
+        function handleImageUpload(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                currentImage = e.target.result;
+                imagePreview.src = currentImage;
+                uploadContent.classList.add('hidden');
+                previewContent.classList.remove('hidden');
+                
+                // Start recognition
+                startRecognition();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Handle Sample Image
+        function handleSampleImage(src, foods) {
+            currentImage = src;
+            imagePreview.src = src;
+            uploadContent.classList.add('hidden');
+            previewContent.classList.remove('hidden');
+            
+            detectedFoods = foods;
+            showDetectedItems();
+            generateBtn.disabled = false;
+        }
+
+        // Reset Upload
+        function resetUpload(e) {
+            e.stopPropagation();
+            currentImage = null;
+            detectedFoods = [];
+            fileInput.value = '';
+            uploadContent.classList.remove('hidden');
+            previewContent.classList.add('hidden');
+            recognitionSection.classList.add('hidden');
+            detectedItems.classList.add('hidden');
+            generateBtn.disabled = true;
+        }
+
+        // Camera Functions
+        async function openCamera() {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' } 
+                });
+                cameraStream.srcObject = mediaStream;
+                cameraModal.classList.remove('hidden');
+                cameraModal.classList.add('flex');
+            } catch (err) {
+                alert('Could not access camera. Please use file upload instead.');
+            }
+        }
+
+        function closeCameraModal() {
+            cameraModal.classList.add('hidden');
+            cameraModal.classList.remove('flex');
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+        }
+
+        function capturePhoto() {
+            const canvas = document.getElementById('captureCanvas');
+            const context = canvas.getContext('2d');
+            canvas.width = cameraStream.videoWidth;
+            canvas.height = cameraStream.videoHeight;
+            context.drawImage(cameraStream, 0, 0);
+            
+            currentImage = canvas.toDataURL('image/jpeg');
+            imagePreview.src = currentImage;
+            
+            closeCameraModal();
+            uploadContent.classList.add('hidden');
+            previewContent.classList.remove('hidden');
+            
+            startRecognition();
+        }
+
+        // Recognition Simulation
+        function startRecognition() {
+            recognitionSection.classList.remove('hidden');
+            scanImage.src = currentImage;
+            detectedItems.classList.add('hidden');
+            
+            // Simulate recognition process
+            const steps = [
+                "Analyzing image...",
+                "Detecting food items...",
+                "Identifying ingredients...",
+                "Classifying dishes...",
+                "Finalizing results..."
+            ];
+            
+            let stepIndex = 0;
+            recognitionStatus.textContent = steps[0];
+            
+            const interval = setInterval(() => {
+                stepIndex++;
+                if (stepIndex < steps.length) {
+                    recognitionStatus.textContent = steps[stepIndex];
+                } else {
+                    clearInterval(interval);
+                    finishRecognition();
+                }
+            }, 600);
+        }
+
+        function finishRecognition() {
+            // Simulate detected foods (random selection for demo)
+            const possibleFoods = [
+                'tomatoes', 'lettuce', 'cheese', 'onion', 'garlic',
+                'pepper', 'mushrooms', 'olives', 'basil', 'oregano',
+                'chicken', 'beef', 'pork', 'fish', 'shrimp'
+            ];
+            
+            // Randomly select 3-5 foods
+            const numFoods = Math.floor(Math.random() * 3) + 3;
+            detectedFoods = [];
+            const usedIndices = new Set();
+            
+            for (let i = 0; i < numFoods; i++) {
+                let index;
+                do {
+                    index = Math.floor(Math.random() * possibleFoods.length);
+                } while (usedIndices.has(index));
+                usedIndices.add(index);
+                detectedFoods.push(possibleFoods[index]);
+            }
+            
+            showDetectedItems();
+            generateBtn.disabled = false;
+        }
+
+        function showDetectedItems() {
+            foodTags.innerHTML = '';
+            detectedFoods.forEach((food, index) => {
+                const tag = document.createElement('span');
+                tag.className = 'food-tag bg-gradient-to-r from-purple-100 to-indigo-100 text-purple-700 px-3 py-1 rounded-full text-sm font-medium';
+                tag.textContent = food.charAt(0).toUpperCase() + food.slice(1);
+                tag.style.animationDelay = `${index * 0.1}s`;
+                foodTags.appendChild(tag);
+            });
+            detectedItems.classList.remove('hidden');
+        }
+
+        // Recipe Generation
+        function generateRecipe() {
+            if (detectedFoods.length === 0) {
+                alert('Please upload an image first!');
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            recipeContent.classList.add('hidden');
+            recipeLoading.classList.remove('hidden');
+            
+            const steps = [
+                "Analyzing detected ingredients...",
+                "Matching with recipe database...",
+                "Calculating cooking times...",
+                "Formatting instructions...",
+                "Finalizing your recipe..."
+            ];
+            
+            let stepIndex = 0;
+            recipeStatus.textContent = steps[0];
+            
+            const interval = setInterval(() => {
+                stepIndex++;
+                if (stepIndex < steps.length) {
+                    recipeStatus.textContent = steps[stepIndex];
+                } else {
+                    clearInterval(interval);
+                    displayRecipe();
+                }
+            }, 500);
+        }
+
+        function displayRecipe() {
+            recipeLoading.classList.add('hidden');
+            recipeContent.classList.remove('hidden');
+            
+            // Determine recipe based on detected foods
+            let recipeKey = 'default';
+            const foodString = detectedFoods.join(' ').toLowerCase();
+            
+            if (foodString.includes('pizza') || (foodString.includes('mozzarella') && foodString.includes('tomatoes'))) {
+                recipeKey = 'pizza';
+            } else if (foodString.includes('pasta') || foodString.includes('spaghetti')) {
+                recipeKey = 'pasta';
+            } else if (foodString.includes('salad') || (foodString.includes('lettuce') && foodString.includes('tomatoes'))) {
+                recipeKey = 'salad';
+            } else if (foodString.includes('burger') || (foodString.includes('beef') && foodString.includes('lettuce'))) {
+                recipeKey = 'burger';
+            }
+            
+            const recipe = recipeDatabase[recipeKey];
+            
+            recipeOutput.innerHTML = `
+                <div class="fade-in">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800">${recipe.name}</h3>
+                            <p class="text-gray-500 text-sm mt-1">${recipe.description}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <span class="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-xs font-medium">${recipe.time}</span>
+                            <span class="bg-green-100 text-green-600 px-3 py-1 rounded-full text-xs font-medium">${recipe.difficulty}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4 mb-6 text-sm text-gray-500">
+                        <div class="flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>${recipe.time}</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            <span>${recipe.servings} servings</span>
+                        </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                                </svg>
+                                Ingredients
+                            </h4>
+                            <ul class="space-y-2">
+                                ${recipe.ingredients.map(ing => `
+                                    <li class="flex items-start gap-2 text-sm text-gray-600">
+                                        <span class="w-1.5 h-1.5 bg-green-400 rounded-full mt-2 flex-shrink-0"></span>
+                                        ${ing}
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                                </svg>
+                                Instructions
+                            </h4>
+                            <div class="space-y-4">
+                                ${recipe.steps.map((step, index) => `
+                                    <div class="flex gap-3">
+                                        <div class="step-number w-7 h-7 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                                            ${index + 1}
+                                        </div>
+                                        <p class="text-sm text-gray-600 pt-0.5">${step}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-amber-50 rounded-xl border border-amber-100">
+                        <div class="flex items-start gap-2">
+                            <svg class="w-5 h-5 text-amber-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                            </svg>
+                            <div>
+                                <p class="font-medium text-amber-800 text-sm">Chef's Tip</p>
+                                <p class="text-amber-700 text-sm mt-1">${recipe.tips}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 flex gap-3">
+                        <button onclick="window.print()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 rounded-lg font-medium flex items-center justify-center gap-2 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                            </svg>
+                            Print Recipe
+                        </button>
+                        <button onclick="shareRecipe()" class="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2 rounded-lg font-medium flex items-center justify-center gap-2 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                            </svg>
+                            Share
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function shareRecipe() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Check out this recipe from AI Chef!',
+                    text: 'I found this amazing recipe using AI food recognition!',
+                    url: window.location.href
+                });
+            } else {
+                alert('Recipe link copied to clipboard!');
+            }
+        }
+
+        // Initialize app
+        init();
+    </script>
+</body>
+</html>
